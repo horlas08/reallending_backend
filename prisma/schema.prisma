@@ -1,0 +1,396 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SupportTicket {
+  id          Int              @id @default(autoincrement())
+  user        User             @relation(fields: [userId], references: [id])
+  userId      Int
+  subject     String
+  description String
+  status      TicketStatus     @default(OPEN)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  messages    SupportMessage[]
+}
+
+model SupportMessage {
+  id        Int           @id @default(autoincrement())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id])
+  ticketId  Int
+  author    User?         @relation(fields: [authorId], references: [id])
+  authorId  Int?
+  message   String
+  createdAt DateTime      @default(now())
+  attachments SupportAttachment[]
+}
+
+model SupportAttachment {
+  id         Int            @id @default(autoincrement())
+  message    SupportMessage @relation(fields: [messageId], references: [id])
+  messageId  Int
+  filename   String
+  mimeType   String
+  size       Int
+  path       String
+  createdAt  DateTime       @default(now())
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     Int       @id @default(autoincrement())
+  email                  String    @unique
+  firstName              String?
+  lastName               String?
+  username               String?   @unique
+  phone                  String?
+  name                   String?
+  profilePictureUrl      String?
+  password               String
+  role                   Role      @default(USER)
+  isEmailVerified        Boolean   @default(false)
+  walletBalance          Decimal   @default(0) @db.Decimal(18, 2)
+  transactionPinHash     String?
+  transactionPinVerified Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  deletedAt              DateTime?
+  Token                  Token[]
+
+  // Relations
+  employer       Employer?        @relation(fields: [employerId], references: [id])
+  employerId     Int?
+  kyc            Kyc?
+  creditReports  CreditReport[]
+  payrollInfo    PayrollInfo?
+  loans          Loan[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  transactions   Transaction[]
+  bankAccount    BankAccount?
+  withdrawals    Withdrawal[]
+  supportTickets SupportTicket[]
+  SupportMessage SupportMessage[]
+}
+
+model Token {
+  id          Int       @id @default(autoincrement())
+  token       String
+  type        TokenType
+  expires     DateTime
+  blacklisted Boolean
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id])
+  userId      Int
+}
+
+enum Role {
+  USER
+  ADMIN
+  EMPLOYER
+}
+
+enum TokenType {
+  ACCESS
+  REFRESH
+  RESET_PASSWORD
+  VERIFY_EMAIL
+}
+
+// New domain models
+
+model Employer {
+  id        Int            @id @default(autoincrement())
+  name      String
+  email     String?        @unique
+  phone     String?
+  address   String?
+  cacNumber String?        @unique
+  status    EmployerStatus @default(ACTIVE)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  users     User[]
+  payrolls  PayrollInfo[]
+  auditLogs AuditLog[]
+}
+
+enum EmployerStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model Kyc {
+  id            Int       @id @default(autoincrement())
+  user          User      @relation(fields: [userId], references: [id])
+  userId        Int       @unique
+  bvn           String?
+  nin           String?
+  phone         String?
+  address       String?
+  idType        String?
+  idNumber      String?
+  idDocumentUrl String?
+  provider      String?   @default("YouVerify")
+  status        KycStatus @default(PENDING)
+  details       Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+enum KycStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+}
+
+model CreditReport {
+  id        Int       @id @default(autoincrement())
+  user      User      @relation(fields: [userId], references: [id])
+  userId    Int
+  score     Int?
+  grade     String? // A–E
+  fraudFlag Boolean?  @default(false)
+  report    Json?
+  provider  String?   @default("CRC_Nigeria")
+  cachedAt  DateTime  @default(now())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model PayrollInfo {
+  id            Int           @id @default(autoincrement())
+  user          User          @relation(fields: [userId], references: [id])
+  userId        Int           @unique
+  employer      Employer?     @relation(fields: [employerId], references: [id])
+  employerId    Int?
+  salary        Decimal?      @db.Decimal(18, 2)
+  payCycle      PayCycle?     @default(MONTHLY)
+  mandateSigned Boolean       @default(false)
+  lastRunAt     DateTime?
+  status        PayrollStatus @default(ACTIVE)
+  meta          Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+}
+
+enum PayCycle {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum PayrollStatus {
+  ACTIVE
+  PAUSED
+  TERMINATED
+}
+
+model LoanProduct {
+  id                 Int                @id @default(autoincrement())
+  name               String             @unique
+  type               LoanType
+  description        String?
+  interestRateMin    Decimal            @db.Decimal(5, 2)
+  interestRateMax    Decimal            @db.Decimal(5, 2)
+  repaymentFrequency RepaymentFrequency
+  tenureMinDays      Int
+  tenureMaxDays      Int
+  latePenaltyRate    Decimal?           @db.Decimal(5, 2)
+  gracePeriodDays    Int?               @default(0)
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deletedAt          DateTime?
+
+  loans Loan[]
+}
+
+enum LoanType {
+  QUICK_LOAN
+  STUDENT_LOAN
+  SALARY_ADVANCE
+  SMALL_BUSINESS_LOAN
+}
+
+enum RepaymentFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+model Loan {
+  id                 Int                @id @default(autoincrement())
+  user               User               @relation(fields: [userId], references: [id])
+  userId             Int
+  product            LoanProduct        @relation(fields: [productId], references: [id])
+  productId          Int
+  principal          Decimal            @db.Decimal(18, 2)
+  interestRate       Decimal            @db.Decimal(5, 2)
+  tenureDays         Int
+  repaymentFrequency RepaymentFrequency
+  status             LoanStatus         @default(DRAFT)
+  eligibilityScore   Int?
+  riskCategory       String?
+  approvedAt         DateTime?
+  disbursedAt        DateTime?
+  completedAt        DateTime?
+  dueDate            DateTime?
+  meta               Json?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deletedAt          DateTime?
+
+  schedules    RepaymentSchedule[]
+  transactions Transaction[]
+}
+
+enum LoanStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  DISBURSED
+  IN_REPAYMENT
+  COMPLETED
+  OVERDUE
+  DEFAULTED
+}
+
+model RepaymentSchedule {
+  id             Int             @id @default(autoincrement())
+  loan           Loan            @relation(fields: [loanId], references: [id])
+  loanId         Int
+  dueDate        DateTime
+  amountDue      Decimal         @db.Decimal(18, 2)
+  amountPaid     Decimal         @default(0) @db.Decimal(18, 2)
+  status         RepaymentStatus @default(PENDING)
+  penaltyAccrued Decimal         @default(0) @db.Decimal(18, 2)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
+}
+
+enum RepaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+}
+
+// Selectable repayment periods offered to users
+model RepaymentPeriod {
+  id         Int                @id @default(autoincrement())
+  code       String             @unique
+  label      String
+  tenureDays Int
+  frequency  RepaymentFrequency
+  isActive   Boolean            @default(true)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  deletedAt  DateTime?
+}
+
+model Transaction {
+  id          Int               @id @default(autoincrement())
+  loan        Loan?             @relation(fields: [loanId], references: [id])
+  loanId      Int?
+  user        User              @relation(fields: [userId], references: [id])
+  userId      Int
+  type        TransactionType
+  amount      Decimal           @db.Decimal(18, 2)
+  provider    String            @default("Paystack")
+  providerRef String?
+  status      TransactionStatus @default(PENDING)
+  raw         Json?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  deletedAt   DateTime?
+}
+
+enum TransactionType {
+  DISBURSEMENT
+  REPAYMENT
+  REFUND
+  CHARGEBACK
+  WALLET_WITHDRAWAL
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model BankAccount {
+  id            Int       @id @default(autoincrement())
+  user          User      @relation(fields: [userId], references: [id])
+  userId        Int       @unique
+  accountNumber String
+  bankCode      String
+  accountName   String
+  recipientCode String? // Paystack transfer recipient code
+  verifiedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Withdrawal {
+  id          Int               @id @default(autoincrement())
+  user        User              @relation(fields: [userId], references: [id])
+  userId      Int
+  amount      Decimal           @db.Decimal(18, 2)
+  status      TransactionStatus @default(PENDING)
+  providerRef String?
+  raw         Json?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  user      User?     @relation(fields: [userId], references: [id])
+  userId    Int?
+  title     String
+  content   String?
+  channel   String? // email, sms, in-app
+  read      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model AuditLog {
+  id         Int       @id @default(autoincrement())
+  actor      User?     @relation(fields: [actorId], references: [id])
+  actorId    Int?
+  entityType String
+  entityId   Int?
+  action     String
+  meta       Json?
+  createdAt  DateTime  @default(now())
+  // Back-relations
+  employer   Employer? @relation(fields: [employerId], references: [id])
+  employerId Int?
+}

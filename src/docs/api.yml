@@ -1,0 +1,813 @@
+paths:
+  /auth/register:
+    post:
+      summary: Register as user
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRegister'
+      responses:
+        201:
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+  /auth/login:
+    post:
+      summary: Login
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLogin'
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              examples:
+                success:
+                  value:
+                    user:
+                      id: 1
+                      email: user@example.com
+                      name: "Test User"
+                      firstName: "Test"
+                      lastName: "User"
+                      username: "testuser"
+                      phone: "+2348000000000"
+                      role: USER
+                      isEmailVerified: false
+                      createdAt: "2025-10-30T10:00:00.000Z"
+                      updatedAt: "2025-10-30T10:00:00.000Z"
+                      wallet: { balance: "0.00" }
+                      bankAccount: null
+                      accountDetails: null
+                      hasTransactionPin: false
+                    tokens:
+                      access: { token: "<jwt>", expires: "2025-10-30T12:00:00.000Z" }
+                      refresh: { token: "<jwt>", expires: "2025-11-29T10:00:00.000Z" }
+  /auth/me:
+    get:
+      summary: Get current user
+      tags: [Auth]
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/AuthUser'
+              examples:
+                success:
+                  value:
+                    user:
+                      id: 1
+                      email: user@example.com
+                      name: "Test User"
+                      firstName: "Test"
+                      lastName: "User"
+                      username: "testuser"
+                      phone: "+2348000000000"
+                      role: USER
+                      isEmailVerified: false
+                      createdAt: "2025-10-30T10:00:00.000Z"
+                      updatedAt: "2025-10-30T10:00:00.000Z"
+                      wallet: { balance: "0.00" }
+                      bankAccount: null
+                      accountDetails: null
+                      hasTransactionPin: false
+  /kyc/me:
+    get:
+      summary: Get my KYC status
+      tags: [KYC]
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      email: { type: string }
+                      name: { type: string }
+                      profilePictureUrl: { type: string, nullable: true }
+              examples:
+                success:
+                  value:
+                    data:
+                      id: 1
+                      email: user@example.com
+                      name: "Test User"
+                      profilePictureUrl: "uploads/avatars/avatar_1698650000.jpg"
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+    post:
+      summary: Submit my KYC details
+      tags: [KYC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KycSubmit'
+      responses:
+        200:
+          description: Updated
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /kyc/me/bvn:
+    post:
+      summary: Verify BVN via YouVerify
+      tags: [KYC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bvn:
+                  type: string
+      responses:
+        200:
+          description: Result
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /kyc/me/nin:
+    post:
+      summary: Verify NIN via YouVerify
+      tags: [KYC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nin:
+                  type: string
+      responses:
+        200:
+          description: Result
+  /kyc/me/phone:
+    post:
+      summary: Verify phone via YouVerify
+      tags: [KYC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+      responses:
+        200:
+          description: Result
+  /kyc/me/address:
+    post:
+      summary: Verify address via YouVerify
+      tags: [KYC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address:
+                  type: string
+      responses:
+        200:
+          description: Result
+  /kyc/me/upload-id:
+    post:
+      summary: Upload ID document URL
+      tags: [KYC]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                idType: { type: string }
+                idNumber: { type: string }
+                idDocumentUrl: { type: string }
+      responses:
+        200:
+          description: Updated
+  /credit-reports/me:
+    get:
+      summary: Get my latest credit report (cached)
+      tags: [CreditReports]
+      responses:
+        200: { description: OK }
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /loans-admin/{id}/meta:
+    post:
+      summary: Admin - Set loan meta (authorizationCode, recipientCode, email)
+      tags: [LoansAdmin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                authorizationCode: { type: string }
+                recipientCode: { type: string }
+                email: { type: string, format: email }
+      responses:
+        200: { description: OK }
+  /credit-reports/me/run:
+    post:
+      summary: Run my credit report (CRC)
+      tags: [CreditReports]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force:
+                  type: boolean
+      responses:
+        200: { description: OK }
+  /credit-reports-admin/users/{userId}:
+    get:
+      summary: Admin - List reports for a user
+      tags: [CreditReportsAdmin]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: integer }
+      responses:
+        200: { description: OK }
+  /credit-reports-admin/users/{userId}/run:
+    post:
+      summary: Admin - Run report for a user
+      tags: [CreditReportsAdmin]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: integer }
+      responses:
+        200: { description: OK }
+  /loans/me:
+    get:
+      summary: List my loans
+      tags: [Loans]
+      responses:
+        200: { description: OK }
+  /loans/apply:
+    post:
+      summary: Apply for a loan
+      tags: [Loans]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanApply'
+      responses:
+        201:
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /loans-admin/{id}/review:
+    post:
+      summary: Admin - Mark loan under review
+      tags: [LoansAdmin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        200: { description: OK }
+  /loans-admin/{id}/approve:
+    post:
+      summary: Admin - Approve and generate schedules
+      tags: [LoansAdmin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        200: { description: OK }
+  /loans-admin/{id}/disburse:
+    post:
+      summary: Admin - Disburse loan
+      tags: [LoansAdmin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        200: { description: OK }
+  /loans-admin/{id}/repay:
+    post:
+      summary: Admin - Record repayment (manual)
+      tags: [LoansAdmin]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount: { type: string }
+      responses:
+        200: { description: OK }
+  /loans-admin/_maintenance/recalc-overdue:
+    post:
+      summary: Admin - Recalculate overdue and penalties
+      tags: [LoansAdmin]
+      responses:
+        200: { description: OK }
+  /loans-admin/_maintenance/run-recurring:
+    post:
+      summary: Admin - Run recurring charges
+      tags: [LoansAdmin]
+      responses:
+        200: { description: OK }
+  /payroll/mandate:
+    post:
+      summary: User - Sign mandate
+      tags: [Payroll]
+      responses:
+        200: { description: OK }
+  /transactions/me:
+    get:
+      summary: User - My transactions
+      tags: [Transactions]
+      responses:
+        200: { description: OK }
+  /transactions:
+    get:
+      summary: Admin - List transactions
+      tags: [Transactions]
+      responses:
+        200: { description: OK }
+  /repayment-periods:
+    get:
+      summary: List available repayment periods
+      tags: [Loans]
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RepaymentPeriod'
+  /security/pin:
+    post:
+      summary: Set 4-digit transaction PIN
+      tags: [Security]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecuritySetPin'
+      responses:
+        200: { description: OK }
+  /security/pin/verify:
+    post:
+      summary: Verify transaction PIN for current session
+      tags: [Security]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecurityVerifyPin'
+      responses:
+        200: { description: OK }
+  /security/change-password:
+    post:
+      summary: Change password
+      tags: [Security]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePassword'
+      responses:
+        200: { description: OK }
+  /profile/me:
+    get:
+      summary: Get my profile
+      tags: [Profile]
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      email: { type: string }
+                      name: { type: string }
+                      profilePictureUrl: { type: string, nullable: true }
+              examples:
+                success:
+                  value:
+                    data:
+                      id: 1
+                      email: user@example.com
+                      name: "Test User"
+                      profilePictureUrl: null
+    patch:
+      summary: Update my profile
+      tags: [Profile]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                accountNumber: { type: string }
+                bankCode: { type: string }
+                avatar:
+                  type: string
+                  format: binary
+      responses:
+        200: { description: OK }
+  /bank-account:
+    post:
+      summary: Add or update verified bank account
+      tags: [BankAccount]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankAccountUpsert'
+      responses:
+        200: { description: OK }
+  /wallet:
+    get:
+      summary: Get wallet balance
+      tags: [Wallet]
+      responses:
+        200: { description: OK }
+  /wallet/withdraw:
+    post:
+      summary: Withdraw from wallet (requires verified PIN)
+      tags: [Wallet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WalletWithdraw'
+      responses:
+        200: { description: OK }
+  /support-tickets:
+    get:
+      summary: List my support tickets
+      tags: [Support]
+      responses:
+        200: { description: OK }
+    post:
+      summary: Create support ticket
+      tags: [Support]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportTicketCreate'
+      responses:
+        201: { description: Created }
+  /support-tickets/{id}:
+    get:
+      summary: Get support ticket by id
+      tags: [Support]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        200: { description: OK }
+  /support-tickets/{id}/messages:
+    post:
+      summary: Add message to ticket
+      tags: [Support]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string }
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        201: { description: Created }
+  /paystack/webhook:
+    post:
+      summary: Paystack webhook
+      tags: [Paystack]
+      responses:
+        200: { description: OK }
+  /security/two-factor-auth:
+    post:
+      summary: Enable or disable two-factor authentication
+      tags: [Security]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+      responses:
+        200: { description: OK }
+  /profile/update-email:
+    post:
+      summary: Update email address
+      tags: [Profile]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+      responses:
+        200: { description: OK }
+  /bank-account/verify:
+    post:
+      summary: Verify bank account
+      tags: [BankAccount]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accountNumber: { type: string }
+                bankCode: { type: string }
+      responses:
+        200: { description: OK }
+  /wallet/top-up:
+    post:
+      summary: Top up wallet
+      tags: [Wallet]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount: { type: string }
+      responses:
+        200: { description: OK }
+  /support-tickets/{id}/close:
+    post:
+      summary: Close support ticket
+      tags: [Support]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        200: { description: OK }
+
+components:
+  schemas:
+    AuthRegister:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        firstName: { type: string }
+        lastName: { type: string }
+        username: { type: string }
+        phone: { type: string }
+        name: { type: string, description: 'Optional display name' }
+    AuthLogin:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AuthUser'
+        tokens:
+          type: object
+          properties:
+            access:
+              type: object
+              properties:
+                token: { type: string }
+                expires: { type: string, format: date-time }
+            refresh:
+              type: object
+              properties:
+                token: { type: string }
+                expires: { type: string, format: date-time }
+    AuthUser:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        username: { type: string }
+        phone: { type: string }
+        role: { type: string }
+        isEmailVerified: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        wallet:
+          $ref: '#/components/schemas/WalletInfo'
+        bankAccount:
+          $ref: '#/components/schemas/BankAccountInfo'
+        accountDetails:
+          $ref: '#/components/schemas/BankAccountInfo'
+        hasTransactionPin: { type: boolean }
+    WalletInfo:
+      type: object
+      properties:
+        balance: { type: string, description: 'Wallet balance in NGN as string (decimal)'}
+    BankAccountInfo:
+      type: object
+      nullable: true
+      properties:
+        accountNumber: { type: string }
+        bankCode: { type: string }
+        accountName: { type: string }
+        recipientCode: { type: string }
+        verifiedAt: { type: string, format: date-time }
+    KycSubmit:
+      type: object
+      properties:
+        bvn: { type: string }
+        nin: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        idType: { type: string }
+        idNumber: { type: string }
+        idDocumentUrl: { type: string }
+    LoanApply:
+      type: object
+      required: [productId, principal, purpose, loanType, repaymentMethod, repaymentPeriodId]
+      properties:
+        productId: { type: integer }
+        principal: { type: string }
+        interestRate: { type: string }
+        purpose: { type: string }
+        loanType:
+          type: string
+          enum: [QUICK_LOAN, STUDENT_LOAN, SALARY_ADVANCE, SMALL_BUSINESS_LOAN]
+        repaymentMethod:
+          type: string
+          enum: [PAYROLL_DEDUCTION, MANUAL]
+        repaymentPeriodId: { type: integer }
+        schoolVerificationId: { oneOf: [ {type: integer}, {type: string} ] }
+        payrollEmployerId: { oneOf: [ {type: integer}, {type: string} ] }
+        cacNumber: { type: string }
+        tenureDays: { type: integer, description: 'Optional; must match selected period if provided' }
+        repaymentFrequency:
+          type: string
+          enum: [DAILY, WEEKLY, MONTHLY]
+          description: 'Optional; must match selected period if provided'
+    RepaymentPeriod:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        label: { type: string }
+        tenureDays: { type: integer }
+        frequency:
+          type: string
+          enum: [DAILY, WEEKLY, MONTHLY]
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SecuritySetPin:
+      type: object
+      required: [pin]
+      properties:
+        pin:
+          type: string
+          pattern: '^\\d{4}$'
+    SecurityVerifyPin:
+      type: object
+      required: [pin]
+      properties:
+        pin:
+          type: string
+          pattern: '^\\d{4}$'
+    ChangePassword:
+      type: object
+      required: [oldPassword, newPassword]
+      properties:
+        oldPassword: { type: string, minLength: 8 }
+        newPassword: { type: string, minLength: 8 }
+    ProfileUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        profilePictureUrl:
+          type: string
+          description: Must be an image URL (png/jpg/jpeg/gif/webp)
+        accountNumber: { type: string }
+        bankCode: { type: string }
+    BankAccountUpsert:
+      type: object
+      required: [accountNumber, bankCode]
+      properties:
+        accountNumber: { type: string }
+        bankCode: { type: string }
+    WalletWithdraw:
+      type: object
+      required: [amount]
+      properties:
+        amount: { type: string }
+    SupportTicketCreate:
+      type: object
+      required: [subject, description]
+      properties:
+        subject: { type: string }
+        description: { type: string }
+    SupportMessageCreate:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }

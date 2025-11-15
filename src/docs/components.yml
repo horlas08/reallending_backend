@@ -1,0 +1,254 @@
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          type: string
+          enum: [USER, ADMIN]
+      example:
+        id: 5ebac534954b54139806c112
+        email: fake@example.com
+        name: fake name
+        role: USER
+
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+        expires:
+          type: string
+          format: date-time
+      example:
+        token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1ZWJhYzUzNDk1NGI1NDEzOTgwNmMxMTIiLCJpYXQiOjE1ODkyOTg0ODQsImV4cCI6MTU4OTMwMDI4NH0.m1U63blB0MLej_WfB7yC2FTMnCziif9X8yzwDEfJXAg
+        expires: 2020-05-12T16:18:04.793Z
+
+    AuthTokens:
+      type: object
+      properties:
+        access:
+          $ref: '#/components/schemas/Token'
+        refresh:
+          $ref: '#/components/schemas/Token'
+
+    AuthRegister:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        firstName: { type: string }
+        lastName: { type: string }
+        username: { type: string }
+        phone: { type: string }
+        name: { type: string }
+
+    AuthLogin:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    WalletInfo:
+      type: object
+      properties:
+        balance: { type: string, description: 'Wallet balance in NGN as string (decimal)'}
+
+    BankAccountInfo:
+      type: object
+      nullable: true
+      properties:
+        accountNumber: { type: string }
+        bankCode: { type: string }
+        accountName: { type: string }
+        recipientCode: { type: string }
+        verifiedAt: { type: string, format: date-time }
+
+    AuthUser:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        username: { type: string }
+        phone: { type: string }
+        role: { type: string }
+        isEmailVerified: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        wallet:
+          $ref: '#/components/schemas/WalletInfo'
+        bankAccount:
+          $ref: '#/components/schemas/BankAccountInfo'
+        accountDetails:
+          $ref: '#/components/schemas/BankAccountInfo'
+        hasTransactionPin: { type: boolean }
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AuthUser'
+        tokens:
+          $ref: '#/components/schemas/AuthTokens'
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: number
+        message:
+          type: string
+
+    Employer:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        status: { type: string, enum: [ACTIVE, SUSPENDED] }
+        createdAt: { type: string, format: date-time }
+      example:
+        id: 1
+        name: Example Ltd
+        status: ACTIVE
+        createdAt: 2025-01-01T10:00:00.000Z
+
+    LoanProduct:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        minAmount: { type: number }
+        maxAmount: { type: number }
+        interestMonthly: { type: number }
+        tenureMonths: { type: integer }
+      example:
+        id: 1
+        name: Salary Advance
+        minAmount: 20000
+        maxAmount: 500000
+        interestMonthly: 3.0
+        tenureMonths: 6
+
+    RepaymentSchedule:
+      type: object
+      properties:
+        id: { type: integer }
+        loanId: { type: integer }
+        dueDate: { type: string, format: date-time }
+        amountDue: { type: number }
+        amountPaid: { type: number }
+        status: { type: string, enum: [PENDING, PARTIAL, PAID] }
+      example:
+        id: 10
+        loanId: 5
+        dueDate: 2025-02-01T00:00:00.000Z
+        amountDue: 85000
+        amountPaid: 42500
+        status: PARTIAL
+
+    Loan:
+      type: object
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        productId: { type: integer }
+        amount: { type: number }
+        status: { type: string, enum: [PENDING, APPROVED, DISBURSED, IN_REPAYMENT, OVERDUE, DEFAULTED, COMPLETED] }
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+        schedules:
+          type: array
+          items: { $ref: '#/components/schemas/RepaymentSchedule' }
+      example:
+        id: 5
+        userId: 3
+        productId: 1
+        amount: 500000
+        status: IN_REPAYMENT
+        createdAt: 2025-01-15T09:30:00.000Z
+        schedules:
+          - id: 10
+            loanId: 5
+            dueDate: 2025-02-01T00:00:00.000Z
+            amountDue: 85000
+            amountPaid: 85000
+            status: PAID
+
+    Transaction:
+      type: object
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        loanId: { type: integer, nullable: true }
+        type: { type: string, enum: [REPAYMENT, DISBURSEMENT, REFUND] }
+        amount: { type: number }
+        status: { type: string, enum: [SUCCESS, FAILED, PENDING] }
+        provider: { type: string }
+        providerRef: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+      example:
+        id: 99
+        userId: 3
+        loanId: 5
+        type: REPAYMENT
+        amount: 85000
+        status: SUCCESS
+        provider: Paystack
+        providerRef: PSK_123ABC
+        createdAt: 2025-02-01T00:05:00.000Z
+
+  responses:
+    DuplicateEmail:
+      description: Email already taken
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 400
+            message: Email already taken
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 401
+            message: Please authenticate
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 403
+            message: Forbidden
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 404
+            message: Not found
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
